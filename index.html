@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scaledrone MP3 Transmitter</title>
+    <script src="https://cdn.scaledrone.com/scaledrone.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .card {
+            background: #ffffff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+        }
+        h2 { color: #333; margin-bottom: 20px; }
+        input[type="file"] { margin-bottom: 20px; }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            width: 100%;
+            transition: background 0.2s;
+        }
+        button:hover { background-color: #0056b3; }
+        .status {
+            margin-top: 15px;
+            font-weight: bold;
+            color: #555;
+        }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>🎵 MP3 Pi Sender</h2>
+    <input type="file" id="fileInput" accept="audio/mp3">
+    <button onclick="sendMP3()">Send Audio to Pi</button>
+    <p class="status" id="status">Connecting to Scaledrone...</p>
+</div>
+
+<script>
+    const CHANNEL_ID = '0cNmtMBWaWPtu7xI';
+    const ROOM_NAME = 'observable-mp3-room';
+
+    const drone = new Scaledrone(CHANNEL_ID);
+    const statusEl = document.getElementById('status');
+
+    drone.on('open', error => {
+        if (error) {
+            console.error(error);
+            statusEl.innerText = '❌ Connection Error';
+            statusEl.style.color = 'red';
+        } else {
+            statusEl.innerText = '🟢 Connected & Ready';
+            statusEl.style.color = 'green';
+        }
+    });
+
+    function sendMP3() {
+        const fileInput = document.getElementById('fileInput');
+        const file = fileInput.files[0];
+
+        if (!file) {
+            alert('Please select an MP3 file first!');
+            return;
+        }
+
+        statusEl.innerText = '⏳ Converting and sending...';
+        statusEl.style.color = '#007bff';
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            // Extract pure base64 string from data URL
+            const base64Data = e.target.result.split(',')[1];
+
+            // Send base64 payload over Scaledrone
+            drone.publish({
+                room: ROOM_NAME,
+                message: {
+                    filename: file.name,
+                    data: base64Data
+                }
+            });
+
+            statusEl.innerText = '✅ Sent successfully!';
+            statusEl.style.color = 'green';
+        };
+
+        reader.readAsDataURL(file);
+    }
+</script>
+
+</body>
+</html>
